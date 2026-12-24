@@ -1,0 +1,11 @@
+appointment_id,resident_name,community,appointment_type,status,appointment_date,_loaded_at
+APT-0001,Resident 001,Maple Grove,therapy,completed,2026-01-06,2026-01-05T00:00:00+00:00
+APT-0002,Resident 002,Riverbend,dental,cancelled,2026-01-07,2026-01-05T00:00:00+00:00
+APT-0003,Resident 003,Sunrise Valley,vision,scheduled,2026-01-08,2026-01-05T00:00:00+00:00
+APT-0004,Resident 004,Maple Grove,checkup,completed,2026-01-09,2026-01-05T00:00:00+00:00
+APT-0005,Resident 005,Riverbend,therapy,cancelled,2026-01-10,2026-01-05T00:00:00+00:00
+APT-0006,Resident 006,Sunrise Valley,dental,scheduled,2026-01-11,2026-01-05T00:00:00+00:00
+APT-0007,Resident 007,Maple Grove,vision,completed,2026-01-12,2026-01-05T00:00:00+00:00
+APT-0008,Resident 008,Riverbend,checkup,cancelled,2026-01-13,2026-01-05T00:00:00+00:00
+APT-0009,Resident 009,Sunrise Valley,therapy,scheduled,2026-01-14,2026-01-05T00:00:00+00:00
+APT-0010,Resident 010,Maple Grove,dental,completed,2026-01-15,2026-01-05T00:00:00+00:00

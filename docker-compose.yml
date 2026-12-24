@@ -1,0 +1,54 @@
+# Optional simulation topology. The toolkit itself runs locally on SQLite
+# with no Docker at all (see README); this file shows how the same v1/v2
+# layout maps to Postgres schemas + scheduled jobs in a real deployment.
+# Demo credentials only -- set POSTGRES_PASSWORD in your own .env.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cutover_demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo-only-change-me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d cutover_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # In Postgres, v1 and v2 would write to schemas v1.* and v2.* and the
+  # serving view would be repointed between them -- the same three objects
+  # the local SQLite simulation models as v1_appointments /
+  # v2_appointments / current_appointments.
+  pipeline-v1:
+    build: .
+    command: ["--config", "cutover.yaml", "status"]
+    environment:
+      DATABASE_URL: postgresql://demo:${POSTGRES_PASSWORD:-demo-only-change-me}@postgres:5432/cutover_demo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  pipeline-v2:
+    build: .
+    command: ["--config", "cutover.yaml", "status"]
+    environment:
+      DATABASE_URL: postgresql://demo:${POSTGRES_PASSWORD:-demo-only-change-me}@postgres:5432/cutover_demo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  freshness-monitor:
+    build: .
+    command: ["--config", "cutover.yaml", "freshness"]
+    environment:
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/*.db
+data/*.json
+data/raw/
+data/output/
+logs/
+*.duckdb
+*.parquet
+.DS_Store
+.idea/
+.vscode/
+.ruff_cache/

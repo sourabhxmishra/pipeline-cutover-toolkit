@@ -1,0 +1,54 @@
+# Example cutover: appointments pipeline v1 -> v2 (all data synthetic).
+# Every step must declare precheck / action / verify / rollback.
+name: appointments-v1-to-v2
+database: data/cutover.db
+state_file: data/cutover-state.json
+log_dir: logs
+
+freshness:
+  tables: [v2_appointments]
+  max_age_minutes: 1440
+  webhook_env: ALERT_WEBHOOK_URL
+
+steps:
+  - id: backfill-v2
+    description: Run the v2 pipeline once so it holds a full copy of the data
+    precheck: {type: tables_exist, tables: [v1_appointments, v2_appointments]}
+    action:   {type: run_pipeline, version: v2, rows: 50}
+    verify:   {type: assert_row_count, table: v2_appointments, min_rows: 50}
+    rollback: {type: noop, message: "backfill is harmless to keep; nothing to undo"}
+
+  - id: parity-precheck
+    description: Prove v2 produced the same records as v1 before switching anything
+    precheck: {type: tables_exist, tables: [v1_appointments, v2_appointments]}
+    action:   {type: parity_check, left: v1_appointments, right: v2_appointments, key: appointment_id}
+    verify:   {type: parity_check, left: v1_appointments, right: v2_appointments, key: appointment_id}
+    rollback: {type: noop, message: "read-only check; nothing to undo"}
+
+  - id: pause-v1
+    description: "Pause the v1 schedule (guard: never both schedules on)"
+    precheck: {type: assert_schedule, pipeline: v2, enabled: false}
+    action:   {type: schedule, pipeline: v1, enabled: false}
+    verify:   {type: assert_schedule, pipeline: v1, enabled: false}
+    rollback: {type: schedule, pipeline: v1, enabled: true}
+
+  - id: enable-v2
+    description: Enable the v2 schedule
+    precheck: {type: assert_schedule, pipeline: v1, enabled: false}
+    action:   {type: schedule, pipeline: v2, enabled: true}
+    verify:   {type: assert_schedule, pipeline: v2, enabled: true}
+    rollback: {type: schedule, pipeline: v2, enabled: false}
+
+  - id: repoint-view
+    description: Point the serving view at v2 so consumers switch over
+    precheck: {type: assert_view_target, view: current_appointments, target: v1_appointments}
+    action:   {type: repoint_view, view: current_appointments, target: v2_appointments}
+    verify:   {type: assert_view_target, view: current_appointments, target: v2_appointments}
+    rollback: {type: repoint_view, view: current_appointments, target: v1_appointments}
+
+  - id: freshness-verify
+    description: Run v2 once on its new schedule and confirm data is fresh
+    precheck: {type: assert_schedule, pipeline: v2, enabled: true}
+    action:   {type: run_pipeline, version: v2, rows: 50}
+    verify:   {type: freshness_check, table: v2_appointments, max_age_minutes: 60}
+    rollback: {type: noop, message: "a fresh v2 load is safe to keep"}
